@@ -1,6 +1,9 @@
 name: ci/cd build and deploy front
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - main
@@ -10,8 +13,33 @@ permissions:
   packages: write
 
 jobs:
+  check:
+    name: lint and type-check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+
+      - name: set up node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: install dependencies
+        run: npm ci
+
+      - name: lint
+        run: npm run lint
+
+      - name: build
+        run: npm run build
+
   build-and-push:
     name: build and push frontend image to ghcr
+    needs: check
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
