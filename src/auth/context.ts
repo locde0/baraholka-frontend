@@ -5,6 +5,10 @@ export type User = {
   email: string
   first_name: string
   last_name: string
+  /** Signed S3 link that expires in an hour; a fresh one comes with every /users/me/ response. */
+  avatar: string | null
+  phone: string
+  discord: string
   role: 'user' | 'admin'
   date_joined: string
 }

@@ -10,11 +10,23 @@ export class ApiError extends Error {
 
   constructor(status: number, data: unknown) {
     const body = (data ?? {}) as { detail?: string; code?: string }
-    super(body.detail ?? `Помилка запиту (${status})`)
+    super(body.detail ?? firstFieldError(data) ?? `Помилка запиту (${status})`)
     this.status = status
     this.code = body.code
     this.data = data
   }
+
+  /** DRF validation errors come as {field: ["message", ...]}. */
+  fieldError(field: string): string | undefined {
+    const messages = (this.data as Record<string, unknown> | null)?.[field]
+    return Array.isArray(messages) ? String(messages[0]) : undefined
+  }
+}
+
+function firstFieldError(data: unknown): string | undefined {
+  if (!data || typeof data !== 'object') return undefined
+  const messages = Object.values(data).find(Array.isArray)
+  return messages ? String(messages[0]) : undefined
 }
 
 export const tokenStorage = {
@@ -46,14 +58,17 @@ export const tokenStorage = {
 export const SESSION_EXPIRED_EVENT = 'baraholka:session-expired'
 
 type RequestOptions = {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  /** A plain object is sent as JSON, FormData as multipart (file uploads). */
   body?: unknown
   auth?: boolean
 }
 
 async function send(path: string, { method = 'GET', body, auth = true }: RequestOptions) {
+  const isForm = body instanceof FormData
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // For FormData the browser sets Content-Type itself, together with the multipart boundary.
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
 
   const tokens = auth ? tokenStorage.get() : null
   if (tokens) headers.Authorization = `Bearer ${tokens.access}`
@@ -61,7 +76,7 @@ async function send(path: string, { method = 'GET', body, auth = true }: Request
   return fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isForm ? (body as FormData | undefined) : JSON.stringify(body),
   })
 }
 
