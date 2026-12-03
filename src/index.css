@@ -454,6 +454,10 @@ input {
   font-size: 28px;
 }
 
+.empty h2 {
+  font-size: 18px;
+}
+
 .empty p:not(.eyebrow) {
   color: var(--text-muted);
 }
