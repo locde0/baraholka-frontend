@@ -12,10 +12,17 @@ function HeaderAuth() {
   if (!user) return <MicrosoftButton />
 
   return (
-    <NavLink to="/profile" className="header-user">
-      <Avatar user={user} />
-      <span className="header-user-name">{user.first_name || user.email}</span>
-    </NavLink>
+    <div className="header-nav">
+      {user.role === 'admin' && (
+        <NavLink to="/admin/users" className="header-link">
+          Адмінка
+        </NavLink>
+      )}
+      <NavLink to="/profile" className="header-user">
+        <Avatar user={user} />
+        <span className="header-user-name">{user.first_name || user.email}</span>
+      </NavLink>
+    </div>
   )
 }
 
