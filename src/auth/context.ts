@@ -13,6 +13,9 @@ export type User = {
   date_joined: string
 }
 
+/** Another student's card: what /users/{id}/ returns. */
+export type PublicUser = Pick<User, 'id' | 'first_name' | 'last_name' | 'avatar' | 'date_joined'>
+
 export type AuthState = {
   status: 'loading' | 'guest' | 'authenticated'
   user: User | null

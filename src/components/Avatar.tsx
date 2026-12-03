@@ -1,7 +1,7 @@
-import type { User } from '../auth/context'
+import type { PublicUser } from '../auth/context'
 import { initials } from '../auth/user'
 
-export function Avatar({ user, size = 'md' }: { user: User; size?: 'md' | 'lg' }) {
+export function Avatar({ user, size = 'md' }: { user: PublicUser & { email?: string }; size?: 'md' | 'lg' }) {
   if (user.avatar) {
     return <img className={`avatar avatar-${size}`} src={user.avatar} alt="" />
   }

@@ -2,11 +2,9 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { api, ApiError } from '../api/client'
 import { useAuth, type User } from '../auth/context'
-import { fullName, ROLE_LABELS } from '../auth/user'
+import { fullName, joinedFormat, ROLE_LABELS } from '../auth/user'
 import { Avatar } from '../components/Avatar'
 import { MicrosoftButton } from '../components/MicrosoftButton'
-
-const dateFormat = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024
 
@@ -194,7 +192,7 @@ export function ProfilePage() {
           <p className="muted">{user.email}</p>
           <div className="profile-meta">
             <span className="badge">{ROLE_LABELS[user.role]}</span>
-            <span className="muted">З нами з {dateFormat.format(new Date(user.date_joined))}</span>
+            <span className="muted">З нами з {joinedFormat.format(new Date(user.date_joined))}</span>
           </div>
         </div>
         <button type="button" className="btn btn-ghost" onClick={logout}>
