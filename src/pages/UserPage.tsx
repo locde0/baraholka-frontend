@@ -5,6 +5,7 @@ import { api, ApiError } from '../api/client'
 import { useAuth, type PublicUser } from '../auth/context'
 import { fullName, joinedFormat } from '../auth/user'
 import { Avatar } from '../components/Avatar'
+import { LotList } from '../components/LotList'
 import { MicrosoftButton } from '../components/MicrosoftButton'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -53,9 +54,12 @@ function PublicProfile({ id }: { id: string }) {
           </div>
         </div>
       </section>
-      <section className="card empty">
+      <section className="profile-lots">
         <h2>Оголошення</h2>
-        <p>Тут з'являться лоти цього продавця.</p>
+        <LotList
+          query={`user_id=${user.id}&status=active`}
+          empty={<p className="card muted">Зараз у цього продавця немає активних оголошень.</p>}
+        />
       </section>
     </div>
   )

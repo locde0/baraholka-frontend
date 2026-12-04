@@ -1,10 +1,13 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link } from 'react-router'
 
 import { api, ApiError } from '../api/client'
 import { useAuth, type User } from '../auth/context'
 import { fullName, joinedFormat, ROLE_LABELS } from '../auth/user'
 import { Avatar } from '../components/Avatar'
+import { LotList } from '../components/LotList'
 import { MicrosoftButton } from '../components/MicrosoftButton'
+import type { LotStatus } from '../lots/lots'
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024
 
@@ -164,6 +167,40 @@ function ProfileForm({ user }: { user: User }) {
   )
 }
 
+const MY_LOT_TABS: { value: LotStatus; label: string; empty: string }[] = [
+  { value: 'active', label: 'Активні', empty: 'Немає активних оголошень.' },
+  { value: 'archived', label: 'В архіві', empty: 'В архіві порожньо.' },
+]
+
+function MyLots({ userId }: { userId: number }) {
+  const [tab, setTab] = useState(MY_LOT_TABS[0])
+  const query = `user_id=${userId}&status=${tab.value}`
+
+  return (
+    <section className="profile-lots">
+      <div className="profile-lots-head">
+        <h2>Мої оголошення</h2>
+        <div className="segmented" role="group" aria-label="Статус">
+          {MY_LOT_TABS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={tab.value === option.value ? 'is-active' : ''}
+              onClick={() => setTab(option)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <Link to="/lots/new" className="btn btn-primary btn-sm">
+          + Нове
+        </Link>
+      </div>
+      <LotList key={query} query={query} empty={<p className="card muted">{tab.empty}</p>} />
+    </section>
+  )
+}
+
 export function ProfilePage() {
   const { status, user, logout } = useAuth()
 
@@ -199,6 +236,8 @@ export function ProfilePage() {
           Вийти
         </button>
       </section>
+
+      <MyLots userId={user.id} />
 
       <ProfileForm key={user.id} user={user} />
     </div>
