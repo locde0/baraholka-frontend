@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../api/client'
 import type { PublicUser } from '../auth/context'
@@ -56,4 +56,51 @@ export function useCartCount(enabled: boolean) {
   }, [enabled])
 
   return enabled ? count : 0
+}
+
+export type Attention = { to_confirm: number; to_receive: number }
+
+const NO_ATTENTION: Attention = { to_confirm: 0, to_receive: 0 }
+const ATTENTION_POLL_MS = 30_000
+
+let attention = NO_ATTENTION
+const attentionListeners = new Set<() => void>()
+
+function setAttention(next: Attention) {
+  if (next.to_confirm === attention.to_confirm && next.to_receive === attention.to_receive) return
+  attention = next
+  attentionListeners.forEach((listener) => listener())
+}
+
+export function refreshAttention() {
+  return api<Attention>('/orders/attention/')
+    .then(setAttention)
+    .catch(() => {})
+}
+
+export function useAttention() {
+  return useSyncExternalStore(
+    (listener) => {
+      attentionListeners.add(listener)
+      return () => attentionListeners.delete(listener)
+    },
+    () => attention,
+  )
+}
+
+export function useAttentionPolling(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    const refreshVisible = () => {
+      if (document.visibilityState === 'visible') refreshAttention()
+    }
+    refreshAttention()
+    const timer = setInterval(refreshVisible, ATTENTION_POLL_MS)
+    document.addEventListener('visibilitychange', refreshVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshVisible)
+      setAttention(NO_ATTENTION)
+    }
+  }, [enabled])
 }
