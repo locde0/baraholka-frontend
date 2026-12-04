@@ -237,6 +237,20 @@ export function ProfilePage() {
         </button>
       </section>
 
+      <nav className="profile-links">
+        <Link to="/orders" className="btn btn-ghost btn-sm">
+          Мої замовлення
+        </Link>
+        <Link to="/cart" className="btn btn-ghost btn-sm">
+          Кошик
+        </Link>
+        {user.role === 'admin' && (
+          <Link to="/admin/users" className="btn btn-ghost btn-sm">
+            Адмінка
+          </Link>
+        )}
+      </nav>
+
       <MyLots userId={user.id} />
 
       <ProfileForm key={user.id} user={user} />
