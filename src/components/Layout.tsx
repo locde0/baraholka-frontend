@@ -1,14 +1,17 @@
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { useAuth } from '../auth/context'
-import { useCartCount } from '../lots/orders'
+import { useAttention, useAttentionPolling, useCartCount } from '../lots/orders'
 import { Avatar } from './Avatar'
-import { CartIcon, LogoMark } from './icons'
+import { CartIcon, LogoMark, OrdersIcon } from './icons'
 import { MicrosoftButton } from './MicrosoftButton'
 
 function HeaderAuth() {
   const { status, user } = useAuth()
   const cartCount = useCartCount(Boolean(user))
+  useAttentionPolling(Boolean(user))
+  const attention = useAttention()
+  const waiting = attention.to_confirm + attention.to_receive
 
   if (status === 'loading') return <span className="header-placeholder" aria-hidden="true" />
   if (!user) return <MicrosoftButton />
@@ -18,17 +21,23 @@ function HeaderAuth() {
       <Link to="/lots/new" className="btn btn-primary btn-sm">
         + Продати
       </Link>
-      <NavLink to="/orders" className="header-link">
-        Замовлення
-      </NavLink>
       {user.role === 'admin' && (
         <NavLink to="/admin/users" className="header-link">
           Адмінка
         </NavLink>
       )}
-      <NavLink to="/cart" className="header-cart" aria-label={`Кошик: ${cartCount}`}>
+      <NavLink
+        to={attention.to_confirm > 0 ? '/orders?role=seller' : '/orders'}
+        className="header-icon"
+        aria-label={waiting > 0 ? `Замовлення: ${waiting} чекають на тебе` : 'Замовлення'}
+        title="Замовлення"
+      >
+        <OrdersIcon />
+        {waiting > 0 && <span className="header-icon-count">{waiting}</span>}
+      </NavLink>
+      <NavLink to="/cart" className="header-icon" aria-label={`Кошик: ${cartCount}`}>
         <CartIcon />
-        {cartCount > 0 && <span className="header-cart-count">{cartCount}</span>}
+        {cartCount > 0 && <span className="header-icon-count">{cartCount}</span>}
       </NavLink>
       <NavLink to="/profile" className="header-user">
         <Avatar user={user} />

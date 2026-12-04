@@ -7,7 +7,14 @@ import { fullName, joinedFormat } from '../auth/user'
 import { LotCover } from '../components/LotCard'
 import { MicrosoftButton } from '../components/MicrosoftButton'
 import { formatPrice } from '../lots/lots'
-import { ORDER_STATUS_LABELS, type Order, type OrderPage, type OrderStatus } from '../lots/orders'
+import {
+  ORDER_STATUS_LABELS,
+  refreshAttention,
+  useAttention,
+  type Order,
+  type OrderPage,
+  type OrderStatus,
+} from '../lots/orders'
 
 type Role = 'buyer' | 'seller'
 type Action = 'confirm' | 'complete' | 'cancel'
@@ -54,6 +61,7 @@ function OrderActions({ order, role, onChange }: { order: Order; role: Role; onC
     setError(null)
     try {
       onChange(await api<Order>(`/orders/${order.id}/${action}/`, { method: 'POST' }))
+      refreshAttention()
     } catch (actionError) {
       setError(actionError instanceof ApiError ? actionError.message : 'Не вдалося виконати дію.')
     } finally {
@@ -205,6 +213,8 @@ export function OrdersPage() {
   const { status, user } = useAuth()
   const [params, setParams] = useSearchParams()
   const role: Role = params.get('role') === 'seller' ? 'seller' : 'buyer'
+  const attention = useAttention()
+  const waitingFor: Record<Role, number> = { buyer: attention.to_receive, seller: attention.to_confirm }
 
   if (status === 'loading') return <div className="container narrow loading">Завантаження…</div>
   if (!user) {
@@ -232,11 +242,12 @@ export function OrdersPage() {
               onClick={() => setParams(option.value === 'buyer' ? {} : { role: option.value })}
             >
               {option.label}
+              {waitingFor[option.value] > 0 && <span className="tab-count">{waitingFor[option.value]}</span>}
             </button>
           ))}
         </div>
       </div>
-      <OrderList key={role} role={role} me={user} />
+      <OrderList key={`${role}:${attention.to_confirm}:${attention.to_receive}`} role={role} me={user} />
     </div>
   )
 }
