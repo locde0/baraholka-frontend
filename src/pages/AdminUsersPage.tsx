@@ -4,6 +4,7 @@ import { api, ApiError } from '../api/client'
 import { useAuth, type User } from '../auth/context'
 import { fullName, joinedFormat } from '../auth/user'
 import { Avatar } from '../components/Avatar'
+import { useDebounced } from '../hooks/useDebounced'
 import { NotFoundPage } from './NotFoundPage'
 
 type AdminUser = User & { is_active: boolean; is_superuser: boolean; last_login: string | null }
@@ -21,16 +22,6 @@ function query(search: string, filter: Filter, page: number) {
   if (search.trim()) params.set('search', search.trim())
   if (filter !== 'all') params.set('is_active', String(filter === 'active'))
   return `/admin/users/?${params}`
-}
-
-/** Waits until typing stops, so the search does not fire a request on every key press. */
-function useDebounced<T>(value: T, delay = 300) {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delay)
-    return () => clearTimeout(timer)
-  }, [value, delay])
-  return debounced
 }
 
 function UserRow({ user, me, onChange }: { user: AdminUser; me: User; onChange: (user: AdminUser) => void }) {

@@ -13,6 +13,9 @@ function HeaderAuth() {
 
   return (
     <div className="header-nav">
+      <Link to="/lots/new" className="btn btn-primary btn-sm">
+        + Продати
+      </Link>
       {user.role === 'admin' && (
         <NavLink to="/admin/users" className="header-link">
           Адмінка
