@@ -1,12 +1,14 @@
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { useAuth } from '../auth/context'
+import { useCartCount } from '../lots/orders'
 import { Avatar } from './Avatar'
-import { LogoMark } from './icons'
+import { CartIcon, LogoMark } from './icons'
 import { MicrosoftButton } from './MicrosoftButton'
 
 function HeaderAuth() {
   const { status, user } = useAuth()
+  const cartCount = useCartCount(Boolean(user))
 
   if (status === 'loading') return <span className="header-placeholder" aria-hidden="true" />
   if (!user) return <MicrosoftButton />
@@ -16,11 +18,18 @@ function HeaderAuth() {
       <Link to="/lots/new" className="btn btn-primary btn-sm">
         + Продати
       </Link>
+      <NavLink to="/orders" className="header-link">
+        Замовлення
+      </NavLink>
       {user.role === 'admin' && (
         <NavLink to="/admin/users" className="header-link">
           Адмінка
         </NavLink>
       )}
+      <NavLink to="/cart" className="header-cart" aria-label={`Кошик: ${cartCount}`}>
+        <CartIcon />
+        {cartCount > 0 && <span className="header-cart-count">{cartCount}</span>}
+      </NavLink>
       <NavLink to="/profile" className="header-user">
         <Avatar user={user} />
         <span className="header-user-name">{user.first_name || user.email}</span>

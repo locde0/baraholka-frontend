@@ -7,6 +7,7 @@ import { fullName } from '../auth/user'
 import { Avatar } from '../components/Avatar'
 import { MicrosoftButton } from '../components/MicrosoftButton'
 import { CONDITION_LABELS, formatPrice, STATUS_LABELS, type Lot } from '../lots/lots'
+import { notifyCartChanged, type CartItem } from '../lots/orders'
 import { NotFoundPage } from './NotFoundPage'
 
 type State = { status: 'loading' } | { status: 'ready'; lot: Lot } | { status: 'missing' } | { status: 'error' }
@@ -49,7 +50,21 @@ function Gallery({ lot }: { lot: Lot }) {
 }
 
 function BuyBox({ lot, user }: { lot: Lot; user: User | null }) {
-  const [notice, setNotice] = useState(false)
+  const navigate = useNavigate()
+  const [inCart, setInCart] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    api<CartItem[]>('/cart/')
+      .then((items) => active && setInCart(items.some((item) => item.lot_details.id === lot.id)))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [user, lot.id])
 
   if (!user) {
     return (
@@ -70,16 +85,51 @@ function BuyBox({ lot, user }: { lot: Lot; user: User | null }) {
     )
   }
 
+  async function run(action: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+    } catch (actionError) {
+      setError(actionError instanceof ApiError ? actionError.message : 'Не вдалося виконати дію.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function buy() {
+    if (!window.confirm(`Забронювати «${lot.title}» за ${formatPrice(lot.price)}?`)) return
+    return run(async () => {
+      await api('/orders/', { method: 'POST', body: { lot_id: lot.id } })
+      notifyCartChanged()
+      navigate('/orders')
+    })
+  }
+
+  function addToCart() {
+    return run(async () => {
+      await api('/cart/', { method: 'POST', body: { lot_id: lot.id } })
+      setInCart(true)
+      notifyCartChanged()
+    })
+  }
+
   return (
     <div className="lot-buy">
-      <button type="button" className="btn btn-primary btn-lg" onClick={() => setNotice(true)}>
+      <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={buy}>
         Купити
       </button>
-      {notice && (
-        <p className="lot-notice" role="status">
-          Купівля ще недоступна: угоди зовсім скоро з'являться на сайті.
-        </p>
+      {inCart ? (
+        <Link to="/cart" className="btn btn-ghost">
+          У кошику — перейти
+        </Link>
+      ) : (
+        <button type="button" className="btn btn-ghost" disabled={busy} onClick={addToCart}>
+          Додати в кошик
+        </button>
       )}
+      <p className="muted small">Лот забронюється за тобою, а продавець підтвердить угоду. Оплата і передача — при зустрічі.</p>
+      {error && <p className="form-error">{error}</p>}
     </div>
   )
 }
@@ -111,6 +161,19 @@ function OwnerActions({ lot, onChange }: { lot: Lot; onChange: (lot: Lot) => voi
       await api(`/lots/${lot.id}/`, { method: 'DELETE' })
       navigate('/profile', { replace: true })
     })
+  }
+
+  if (lot.status === 'reserved' || lot.status === 'sold') {
+    return (
+      <div className="lot-owner">
+        <p className="muted small">
+          {lot.status === 'reserved' ? 'Лот заброньовано, редагувати його не можна.' : 'Лот продано.'}
+        </p>
+        <Link to="/orders?role=seller" className="btn btn-ghost btn-sm">
+          Мої продажі
+        </Link>
+      </div>
+    )
   }
 
   return (
